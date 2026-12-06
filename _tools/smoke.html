@@ -1,0 +1,44 @@
+<html><body><div id="wrap"><canvas id="c" width="960" height="540"></canvas><button id="btn"></button><button id="btn2"></button><button id="btn4"></button><button id="btn3"></button><div id="set"><input id="vMusic"><input id="vSfx"><input id="vMute" type="checkbox"><button id="setClose"></button></div></div><script src="../assets.js"></script>
+<script src="../parts.js"></script>
+<script src="../sprites.js"></script>
+<script src="../rig.js"></script>
+<script src="../lunadraw.js"></script>
+<script src="../lunaanims.js"></script>
+<script src="../enemies.js"></script>
+<script src="../bg.js"></script>
+<script src="../enemies2.js"></script>
+<script src="../bgstage.js"></script>
+<script src="../game.js"></script>
+<script src="../render.js"></script>
+<script src="../story.js"></script>
+<script src="../stages.js"></script>
+<script src="../interact.js"></script>
+<script src="../gallery.js"></script>
+<script src="../pause.js"></script>
+<script src="../audio.js"></script>
+<script>
+const LOG=[]; window.onerror=(m,u,l,c)=>LOG.push('ERR '+m+' @'+(u||'').split('/').pop()+':'+l);
+function step(n){for(let i=0;i<n;i++){update(1/60);lunaStep(1/60);} }
+function drawAll(){ctx.setTransform(HI,0,0,HI,0,0);drawWorld();}
+try{
+ for(const st of [1,2,3]){
+  startStage(st); G.p.x=ENCOUNTERS[0][0]+10; if(st>1) G.p.x=STAGE_ENC[st][0][0]+10; step(30); 
+  for(const e of G.enc) if(!e.done){e.done=true;e.types.forEach((t,i)=>spawnEnemy(t,G.p.x+300+i*120));}
+  G.p.hp=9999; for(let i=0;i<400;i++){step(1);if(i%50==0)drawAll();}
+  LOG.push('stage '+st+' enemies '+G.enemies.map(e=>e.type).join(','));
+  G.p.x=BOSS_TRIGGER+10; G.p.hp=9999; step(5); for(let i=0;i<900;i++){step(1);if(i%100==0)drawAll();}
+  LOG.push('boss '+(G.boss&&G.boss.type)+' hp '+(G.boss&&G.boss.hp)+' minions '+G.enemies.length);
+  if(G.boss.galah){ const h=G.hands.find(x=>x.st==='stuck'); LOG.push('galah hands '+G.hands.map(x=>x.st)); if(h){damageEnemy(h,40,0,false);LOG.push('after hit '+G.boss.hp);} const o=G.boss.hp; damageEnemy(G.boss,50,0,false); }
+  G.boss.hp=1; G.boss.galah? (G.hands[0].st='stuck',damageHand(G.hands[0],50)) : damageEnemy(G.boss,50,0,false); step(200); LOG.push('state '+state+' reward '+G.lastReward+' souls '+G.upgSouls);
+  drawUpgrade(); 
+ }
+ enterInteract(); for(let i=0;i<6;i++){doInteract(0);} G.upgSouls=20; IA.convAmt=5; doInteract(4); IA.sel=1; IA.feedAmt=3; doInteract(1); drawInteract(0.016); LOG.push('aff '+A.aff+' blood '+A.blood+' souls '+G.upgSouls);
+ startStage(2,{endless:true}); step(300); LOG.push('endless wave '+G.wave+' n '+G.enemies.length);
+ startStage(1,{spar:true}); step(10); const a0=A.aff; G.enemies.forEach(e=>e.dead=1); step(90); LOG.push('spar state '+state+' aff '+(A.aff-a0));
+ // tuyul cling
+ startStage(2); G.p.hp=100; spawnEnemy('tuyul',G.p.x+20); step(60); LOG.push('cling '+(G.p.clingers||[]).length+' hp '+G.p.hp); for(let i=0;i<8;i++){pressed['j']=true;step(1);} LOG.push('after mash cling '+(G.p.clingers||[]).length);
+ for(const e of ['stay','return','kill']){IA.ending=e;IA.endT=7;state='ending';drawEnding(0.016);}
+ LOG.push('done');
+}catch(e){LOG.push('EXC '+e.stack.split(' ').slice(0,3).join(' | '));}
+document.title='x'; document.body.innerHTML='<pre id=o>'+LOG.join(' ;; ')+'</pre>';
+</script></body></html>

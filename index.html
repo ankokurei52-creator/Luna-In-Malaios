@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Luna In Malaios</title>
+<style>
+  html,body{margin:0;height:100%;background:#050508;overflow:hidden}
+  #wrap{position:absolute;left:50%;top:50%;width:960px;height:540px;transform-origin:center;}
+  canvas{width:960px;height:540px;display:block;image-rendering:pixelated;background:#000}
+  #btn{position:absolute;right:50px;bottom:250px;width:190px;padding:14px 0;font:bold 22px "Courier New",monospace;
+    color:#fff;background:linear-gradient(#8a0e24,#520716);border:3px solid #d99aa6;border-radius:6px;cursor:pointer;
+    letter-spacing:3px;box-shadow:0 0 18px #b01530,inset 0 0 10px #000a;text-shadow:2px 2px 0 #300}
+  #btn:hover,#btn2:hover,#btn3:hover{filter:brightness(1.3)}
+  #btn3{position:absolute;right:50px;bottom:110px;width:190px;padding:14px 0;font:bold 22px "Courier New",monospace;display:none;
+    color:#fff;background:linear-gradient(#35405a,#1a2030);border:3px solid #b8c4e8;border-radius:6px;cursor:pointer;
+    letter-spacing:3px;box-shadow:0 0 14px #5a6a9a,inset 0 0 10px #000a;text-shadow:2px 2px 0 #000}
+  #fs{position:absolute;right:10px;top:10px;width:38px;height:38px;font:bold 22px "Courier New",monospace;color:#fff;background:rgba(20,10,16,.7);border:2px solid #d4a017;border-radius:5px;cursor:pointer;z-index:6;padding:0}
+  #fs:hover{filter:brightness(1.4)}
+  #set{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:420px;padding:22px 28px;display:none;z-index:5;
+    font:bold 18px "Courier New",monospace;color:#fff;background:rgba(8,0,4,.94);border:4px solid #d4a017;border-radius:6px;box-shadow:0 0 30px #000}
+  #set h2{margin:0 0 16px;text-align:center;color:#ffe58a;letter-spacing:3px}
+  #set label{display:flex;justify-content:space-between;align-items:center;margin:14px 0}
+  #set input[type=range]{width:200px}
+  #set button{margin-top:14px;width:100%;padding:10px 0;font:bold 20px "Courier New",monospace;color:#fff;background:#8a0f24;border:2px solid #ffd04a;border-radius:5px;cursor:pointer}
+  #btn4{position:absolute;right:50px;bottom:40px;width:190px;padding:14px 0;font:bold 22px "Courier New",monospace;display:none;
+    color:#fff;background:linear-gradient(#5a2a6a,#2a1034);border:3px solid #d0a0ff;border-radius:6px;cursor:pointer;
+    letter-spacing:3px;box-shadow:0 0 14px #8a4ab0,inset 0 0 10px #000a;text-shadow:2px 2px 0 #000}
+  #btn4:hover{filter:brightness(1.3)}
+  #btn5{position:absolute;right:50px;bottom:250px;width:190px;padding:14px 0;font:bold 22px "Courier New",monospace;display:none;
+    color:#fff;background:linear-gradient(#1a6a5a,#0a3028);border:3px solid #8af0d8;border-radius:6px;cursor:pointer;
+    letter-spacing:3px;box-shadow:0 0 14px #2ab090,inset 0 0 10px #000a;text-shadow:2px 2px 0 #000}
+  #btn5:hover{filter:brightness(1.3)}
+  #btnD{position:absolute;left:14px;bottom:14px;width:38px;height:38px;padding:0;display:none;z-index:6;font:bold 22px "Courier New",monospace;color:#7dffa0;background:rgba(4,14,8,.88);border:2px solid #2ab070;border-radius:5px;cursor:pointer;text-shadow:0 0 6px #2ab070}
+  #btnD:hover{filter:brightness(1.4)}
+  #term{position:absolute;left:14px;bottom:62px;width:340px;display:none;z-index:7;padding:10px 12px;font:14px "Courier New",monospace;color:#7dffa0;background:rgba(2,10,5,.96);border:2px solid #2ab070;border-radius:5px;box-shadow:0 0 18px #000,0 0 10px #12603c}
+  #termLog{max-height:130px;overflow:hidden;margin-bottom:6px;line-height:1.35}
+  #termLog .ok{color:#7dffa0}#termLog .bad{color:#ff6a6a}
+  #termRow{display:flex;align-items:center}
+  #termIn{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#7dffa0;font:inherit;caret-color:#7dffa0}
+  #btn2{position:absolute;right:50px;bottom:180px;width:190px;padding:14px 0;font:bold 22px "Courier New",monospace;display:none;
+    color:#fff;background:linear-gradient(#8a6a10,#4a3406);border:3px solid #ffe58a;border-radius:6px;cursor:pointer;
+    letter-spacing:3px;box-shadow:0 0 18px #d4a017,inset 0 0 10px #000a;text-shadow:2px 2px 0 #300}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="960" height="540"></canvas>
+  <button id="btn">START</button>
+  <button id="btn2">CONTINUE</button>
+  <button id="btn3">SETTINGS</button>
+  <button id="btn4">GALLERY</button>
+  <button id="btn5">ENDLESS</button>
+  <button id="btnD" title="Reset progress">D</button>
+  <div id="term"><div id="termLog"></div><div id="termRow">&gt;&nbsp;<input id="termIn" type="password" autocomplete="off" spellcheck="false" maxlength="40"></div></div>
+  <button id="fs" title="Fullscreen (F)">&#x26F6;</button>
+  <div id="set"><h2>SETTINGS</h2>
+    <label>Music <input type="range" id="vMusic" min="0" max="100"></label>
+    <label>Sound FX <input type="range" id="vSfx" min="0" max="100"></label>
+    <label>Mute all <input type="checkbox" id="vMute"></label>
+    <button id="setClose">CLOSE</button></div>
+</div>
+<script src="assets.js"></script>
+<script src="parts.js"></script>
+<script src="sprites.js"></script>
+<script src="rig.js"></script>
+<script src="lunadraw.js"></script>
+<script src="lunaanims.js"></script>
+<script src="enemies.js"></script>
+<script src="bg.js"></script>
+<script src="enemies2.js"></script>
+<script src="bgstage.js"></script>
+<script src="game.js"></script>
+<script src="render.js"></script>
+<script src="story.js"></script>
+<script src="stages.js"></script>
+<script src="interact.js"></script>
+<script src="gallery.js"></script>
+<script src="pause.js"></script>
+<script src="reset.js"></script>
+<script src="audio.js"></script>
+<script>
+  function fit(){const s=Math.min(innerWidth/960,innerHeight/540);
+    document.getElementById('wrap').style.transform='translate(-50%,-50%) scale('+s+')';}
+  addEventListener('resize',fit);fit();
+  function toggleFS(){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>{}); }
+  document.getElementById('fs').addEventListener('click',e=>{toggleFS();e.target.blur();});
+  addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='f'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(typeof state!=='undefined'&&state==='story'&&typeof STORY!=='undefined'&&S&&STORY[S.i]&&STORY[S.i].k==='name')) toggleFS(); });
+  document.addEventListener('fullscreenchange',fit);
+</script>
+</body>
+</html>
