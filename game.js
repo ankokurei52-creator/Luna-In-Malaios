@@ -133,12 +133,12 @@ function cancelCharge(why) { // charges now survive dashes and hits; only grabs 
   if (why === 'hit') addText(p.x, py() - 210, 'INTERRUPTED', '#ff8a8a');
 }
 function addText(x, y, s, col, big) { G.texts.push({ x, y, s, col, t: 0, big }); }
-function burst(x, y, n, col, sp, g) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (0.3 + Math.random()) * (sp || 200);
+function burst(x, y, n, col, sp, g) { const c = (typeof IS_MOBILE_RENDER !== 'undefined' && IS_MOBILE_RENDER) ? Math.max(1, Math.ceil(n * 0.5)) : n; for (let i = 0; i < c; i++) { const a = Math.random() * 6.283, v = (0.3 + Math.random()) * (sp || 200);
   G.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, t: 0, life: 0.35 + Math.random() * 0.4, col, s: 3 + Math.floor(Math.random() * 4), g: g === undefined ? 700 : g }); } }
 function ring(x, y, r, col, life) { G.rings.push({ x, y, r, col, t: 0, life: life || 0.35 }); }
 // surfaceY(x): height of the walkable surface under x (a raised block's top, else the ground). Effects use it so they sit on the terrain instead of at ground level.
 function surfaceY(x, from) { let f = 0; for (const b of BLOCKS) if (x >= b.x && x <= b.x + b.w && b.h > f && (from === undefined || from >= b.h - 6)) f = b.h; return f; }
-function dust(x, n, surf) { const sy = surf === undefined ? surfaceY(x) : surf; for (let i = 0; i < n; i++) G.fx.push({ x: x + (Math.random() - .5) * 30, y: GROUND_Y - 2 - sy, surf: sy, vx: (Math.random() - .5) * 140, vy: -40 - Math.random() * 60, t: 0, life: 0.4, col: '#6f7f86', s: 4 + Math.floor(Math.random() * 3), g: 50 }); }
+function dust(x, n, surf) { const c = (typeof IS_MOBILE_RENDER !== 'undefined' && IS_MOBILE_RENDER) ? Math.max(1, Math.ceil(n * 0.5)) : n; const sy = surf === undefined ? surfaceY(x) : surf; for (let i = 0; i < c; i++) G.fx.push({ x: x + (Math.random() - .5) * 30, y: GROUND_Y - 2 - sy, surf: sy, vx: (Math.random() - .5) * 140, vy: -40 - Math.random() * 60, t: 0, life: 0.4, col: '#6f7f86', s: 4 + Math.floor(Math.random() * 3), g: 50 }); }
 const py = () => GROUND_Y - G.p.y; // player feet screen-y
 
 // ---------- Player attacks ----------
@@ -409,8 +409,10 @@ function update(dt) {
       const fl4 = f.bn ? GROUND_Y + 4 - surfaceY(f.x, GROUND_Y - f.y + Math.max(0, f.vy) * dt + 2) : 0;   /* the surface this particle is above (a block's top, else the ground); looks one step back so a fast-falling particle can't tunnel through the top */
       if (f.bn && f.y > fl4 && f.vy > 0) { if (f.splat) { addSplat(f.x, f.col, f.s, fl4 + 6); f.splat = false; } f.y = fl4; f.vy *= -f.bn; f.vx *= 0.75; if (Math.abs(f.vy) < 40) f.life = Math.min(f.life, f.t + 0.08); } } }
   G.fx = G.fx.filter(f => f.t < f.life);
+  const maxFx = (typeof IS_MOBILE_RENDER !== 'undefined' && IS_MOBILE_RENDER) ? 90 : 300;
+  if (G.fx.length > maxFx) G.fx.splice(0, G.fx.length - maxFx);
   for (const r of G.rings) r.t += dt; G.rings = G.rings.filter(r => r.t < r.life);
-  if (G.splats) { for (const q of G.splats) q.t += dt; G.splats = G.splats.filter(q => q.t < 5); }
+  if (G.splats) { for (const q of G.splats) q.t += dt; G.splats = G.splats.filter(q => q.t < 5); const maxSplats = (typeof IS_MOBILE_RENDER !== 'undefined' && IS_MOBILE_RENDER) ? 30 : 100; if (G.splats.length > maxSplats) G.splats.splice(0, G.splats.length - maxSplats); }
   for (const s of G.slashes) s.t += dt; G.slashes = G.slashes.filter(s => s.t < 0.3);
   for (const t of G.texts) t.t += dt; G.texts = G.texts.filter(t => t.t < 0.95);
 

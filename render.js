@@ -1,6 +1,22 @@
+const IS_MOBILE_RENDER = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent || '')) || (!!window.matchMedia && window.matchMedia('(pointer: coarse)').matches && ('ontouchstart' in window || navigator.maxTouchPoints > 0));
 const cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false, desynchronized: true });   // opaque canvas + low-latency presentation: nothing here caps the frame rate (the loop runs at the display's refresh rate)
-const HI = 2; cv.width = 960 * HI; cv.height = 540 * HI; // high-res backing store (CSS size stays 960x540) -> sharper lines/particles
+const HI = IS_MOBILE_RENDER ? 1 : 2; cv.width = 960 * HI; cv.height = 540 * HI; // 1x on mobile for 4x lower fill-rate; 2x on desktop for sharper lines/particles
 ctx.imageSmoothingEnabled = false;
+function makeGlow(c0, c1, c2) {
+  return mk(128, 128, g => {
+    const gr = g.createRadialGradient(64, 64, 2, 64, 64, 63);
+    gr.addColorStop(0, c0); if (c1) gr.addColorStop(0.45, c1); gr.addColorStop(1, c2);
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  });
+}
+const GLOW_BLUE = makeGlow('rgba(110,190,255,.8)', 'rgba(60,120,255,.35)', 'rgba(40,80,255,0)');
+const GLOW_PURPLE = makeGlow('rgba(160,80,255,.8)', null, 'rgba(100,30,220,0)');
+const GLOW_FIRE = makeGlow('rgba(255,200,100,.95)', 'rgba(255,50,40,.45)', 'rgba(160,0,20,0)');
+const GLOW_CYAN = makeGlow('rgba(255,255,255,1)', 'rgba(90,200,255,.75)', 'rgba(20,40,200,0)');
+const GLOW_E_MAGIC = makeGlow('#f0ffd0', 'rgba(110,255,90,.9)', 'rgba(20,120,40,0)');
+const GLOW_E_BLOOD = makeGlow('#ff5060', 'rgba(160,0,24,.95)', 'rgba(80,0,10,0)');
+const GLOW_E_RED = makeGlow('#fff', 'rgba(255,40,60,.9)', 'rgba(120,0,30,0)');
+const GLOW_RKUNTI = makeGlow('rgba(255,40,56,.85)', 'rgba(180,10,34,.45)', 'rgba(110,0,20,0)');
 const titleImg = new Image(); titleImg.src = ASSET_TITLE;
 const FONT = '"Courier New",monospace';
 
@@ -184,16 +200,17 @@ function lunaStep(dt) {
           const f = k / K, Q = Object.assign({}, P, { sw: shown.sw + (curSw - shown.sw) * f, armU: shown.arm + (curArm - shown.arm) * f });
           lrig.solve(Q); const w = bladeWorld(p);
           trail.push({ b: w.b, t: w.t, age: dt * (1 - f), big: p.atk.charged, brk: false, ord: trailOrd++ });
-          for (let q = 0; q < 2; q++) { const an = Math.random() * 6.283, sp = 200 + Math.random() * 380; // sharp fast sparks flung off the blade tip
+          const sparkN = IS_MOBILE_RENDER ? 1 : 2;
+          for (let q = 0; q < sparkN; q++) { const an = Math.random() * 6.283, sp = 200 + Math.random() * 380; // sharp fast sparks flung off the blade tip
             G.fx.push({ x: w.t[0], y: w.t[1], vx: Math.cos(an) * sp + p.face * 120, vy: Math.sin(an) * sp - 60, t: 0, life: 0.18 + Math.random() * 0.2, col: p.atk.charged ? (Math.random() < .5 ? '#8a4aff' : '#3a8dff') : (Math.random() < .5 ? '#ff2040' : '#8a0014'), s: 2 + (Math.random() * 2 | 0), g: 300 }); }
-          if (Math.random() < 0.7) G.fx.push({ x: w.t[0], y: w.t[1], vx: (Math.random() - .5) * 160 + p.face * 60, vy: -40 - Math.random() * 90, t: 0, life: 0.4, col: Math.random() < .5 ? '#d01030' : '#ff6a85', s: 3 + (Math.random() * 3 | 0), g: 800 });
+          if (Math.random() < (IS_MOBILE_RENDER ? 0.35 : 0.7)) G.fx.push({ x: w.t[0], y: w.t[1], vx: (Math.random() - .5) * 160 + p.face * 60, vy: -40 - Math.random() * 90, t: 0, life: 0.4, col: Math.random() < .5 ? '#d01030' : '#ff6a85', s: 3 + (Math.random() * 3 | 0), g: 800 });
         }
         lrig.solve(P);
       } else if (moved >= 1.5) { // smooth animation (no snaps): one trail sample per frame along the blade's real path, at any frame rate
         if (trailBrk) { trail.push({ b: shown.w.b, t: shown.w.t, age: dt, big: p.atk.charged, brk: true, ord: 0 }); trailOrd = FS; trailBrk = false; }
         trail.push({ b: cur.b, t: cur.t, age: 0, big: p.atk.charged, brk: false, ord: trailOrd }); trailOrd += FS;   // ord counts 60 Hz frames, so the fade-in takes the same time at every rate
-        for (let q = per(2); q-- > 0;) { const an = Math.random() * 6.283, sp = 200 + Math.random() * 380; G.fx.push({ x: cur.t[0], y: cur.t[1], vx: Math.cos(an) * sp + p.face * 120, vy: Math.sin(an) * sp - 60, t: 0, life: 0.18 + Math.random() * 0.2, col: p.atk.charged ? (Math.random() < .5 ? '#8a4aff' : '#3a8dff') : (Math.random() < .5 ? '#ff2040' : '#8a0014'), s: 2 + (Math.random() * 2 | 0), g: 300 }); }
-        if (per(0.7)) G.fx.push({ x: cur.t[0], y: cur.t[1], vx: (Math.random() - .5) * 160 + p.face * 60, vy: -40 - Math.random() * 90, t: 0, life: 0.4, col: Math.random() < .5 ? '#d01030' : '#ff6a85', s: 3 + (Math.random() * 3 | 0), g: 800 });
+        for (let q = per(IS_MOBILE_RENDER ? 1 : 2); q-- > 0;) { const an = Math.random() * 6.283, sp = 200 + Math.random() * 380; G.fx.push({ x: cur.t[0], y: cur.t[1], vx: Math.cos(an) * sp + p.face * 120, vy: Math.sin(an) * sp - 60, t: 0, life: 0.18 + Math.random() * 0.2, col: p.atk.charged ? (Math.random() < .5 ? '#8a4aff' : '#3a8dff') : (Math.random() < .5 ? '#ff2040' : '#8a0014'), s: 2 + (Math.random() * 2 | 0), g: 300 }); }
+        if (per(IS_MOBILE_RENDER ? 0.35 : 0.7)) G.fx.push({ x: cur.t[0], y: cur.t[1], vx: (Math.random() - .5) * 160 + p.face * 60, vy: -40 - Math.random() * 90, t: 0, life: 0.4, col: Math.random() < .5 ? '#d01030' : '#ff6a85', s: 3 + (Math.random() * 3 | 0), g: 800 });
       } else if (moved < 6 && !trailBrk && trail.length && trail[trail.length - 1].age > 0.09) { trailBrk = true; trailOrd = 0; }
     }
     shown = { sw: curSw, arm: curArm, w: cur };
@@ -205,7 +222,9 @@ function drawTrail() {
   if (trail.length < 2) return;
   const cx = G.camX, mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   // [from-fraction along blade, colour normal, colour charged, alpha, blend]
-  const layers = [[0.05, '#5a0010', '#0a1a6a', 0.75, 'source-over'], [0.25, '#b0051c', '#1f4fd0', 0.9, 'source-over'], [0.5, '#e8102e', '#3a8dff', 0.95, 'source-over'], [0.78, '#ff5a70', '#9fd0ff', 0.9, 'source-over'], [0.4, '#7a1fd0', '#7a2fe0', 0.22, 'source-over']]; // wider: layers start much closer to the hilt
+  const layers = IS_MOBILE_RENDER
+    ? [[0.08, '#8a0518', '#1538a0', 0.82, 'source-over'], [0.45, '#e8102e', '#3a8dff', 0.95, 'source-over'], [0.78, '#ff5a70', '#9fd0ff', 0.9, 'source-over']]
+    : [[0.05, '#5a0010', '#0a1a6a', 0.75, 'source-over'], [0.25, '#b0051c', '#1f4fd0', 0.9, 'source-over'], [0.5, '#e8102e', '#3a8dff', 0.95, 'source-over'], [0.78, '#ff5a70', '#9fd0ff', 0.9, 'source-over'], [0.4, '#7a1fd0', '#7a2fe0', 0.22, 'source-over']]; // wider: layers start much closer to the hilt
   ctx.save(); ctx.lineJoin = 'round';
   for (const L of layers) { ctx.globalCompositeOperation = L[4];
     for (let i = 1; i < trail.length; i++) {
@@ -220,11 +239,12 @@ function drawTrail() {
   for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i]; if (b.brk) continue;
     const al = (1 - Math.min(1, (a.age + b.age) / 2 / TRAIL_LIFE)) * (0.06 + 0.94 * Math.pow(Math.min(1, b.ord / RAMP), 1.5)); ctx.lineCap = 'round';
     ctx.globalAlpha = al * 0.9; ctx.strokeStyle = b.big ? '#d8f0ff' : '#ff3050'; ctx.lineWidth = b.big ? 5 : 3; ctx.beginPath(); ctx.moveTo(a.t[0] - cx, a.t[1]); ctx.lineTo(b.t[0] - cx, b.t[1]); ctx.stroke();
-    ctx.globalAlpha = al * 0.3; ctx.strokeStyle = b.big ? '#6a3aff' : '#a00020'; ctx.lineWidth = b.big ? 12 : 7; ctx.beginPath(); ctx.moveTo(a.t[0] - cx, a.t[1]); ctx.lineTo(b.t[0] - cx, b.t[1]); ctx.stroke();
+    if (!IS_MOBILE_RENDER) { ctx.globalAlpha = al * 0.3; ctx.strokeStyle = b.big ? '#6a3aff' : '#a00020'; ctx.lineWidth = b.big ? 12 : 7; ctx.beginPath(); ctx.moveTo(a.t[0] - cx, a.t[1]); ctx.lineTo(b.t[0] - cx, b.t[1]); ctx.stroke(); }
     ctx.globalAlpha = Math.min(1, al * 1.4); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = b.big ? 2.5 : 1.5; ctx.beginPath(); ctx.moveTo(a.t[0] - cx, a.t[1]); ctx.lineTo(b.t[0] - cx, b.t[1]); ctx.stroke(); } // crisp white razor edge
   ctx.restore();
 }
 
+const PIT_GRAD = ctx.createLinearGradient(0, GROUND_Y - 4, 0, 545); PIT_GRAD.addColorStop(0, '#120a10'); PIT_GRAD.addColorStop(1, '#000');
 function drawTerrain(cx) {
   for (const t of PITS) { const x = t.x - cx; if (x > 980 || x + t.w < -20) continue;
     // landslide: the lips slump inward along sloped, jagged walls that narrow into a dark hollow
@@ -232,8 +252,7 @@ function drawTerrain(cx) {
     for (let k = 0; k <= 8; k++) d.push([Math.pow(k / 8, 0.6) * sl + (k > 0 ? (rnd() - .5) * 8 : 0), top + (k / 8) * (bot - top)]); // [inset, y] per wall step
     const L = d.map(e => [x + e[0], e[1]]), R = d.map(e => [x + t.w - e[0], e[1]]);
     const hole = () => { ctx.beginPath(); ctx.moveTo(x, top - 2); for (const q of L) ctx.lineTo(q[0], q[1]); for (let k = R.length - 1; k >= 0; k--) ctx.lineTo(R[k][0], R[k][1]); ctx.lineTo(x + t.w, top - 2); ctx.closePath(); };
-    const g = ctx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, '#120a10'); g.addColorStop(1, '#000');
-    ctx.fillStyle = g; hole(); ctx.fill();
+    ctx.fillStyle = PIT_GRAD; hole(); ctx.fill();
     for (const W of [L, R]) { const sd = W === L ? 1 : -1; // earthy slope surface hugging each wall
       ctx.fillStyle = '#3b2a1f'; ctx.beginPath(); ctx.moveTo(W[0][0] - sd * 6, top - 2); for (const q of W) ctx.lineTo(q[0], q[1]); for (let k = W.length - 1; k >= 0; k--) ctx.lineTo(W[k][0] + sd * (14 + (k % 2) * 6) * (1 - k / 10), W[k][1]); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#6a4c34'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W[0][0], top - 2); for (const q of W) ctx.lineTo(q[0], q[1]); ctx.stroke(); // lit crumbling edge
@@ -301,7 +320,9 @@ function drawWorld() {
   drawGalahWorld(cx);
   for (const e of G.enemies) {
     if (e.galah || e.type === 'ghand') continue;
-    const sx = e.x - cx, hy = e.hy || 0; let spr, s = 3, ax, ay, y = GROUND_Y + 8;
+    const sx = e.x - cx, hy = e.hy || 0;
+    if (!e.boss && (sx < -180 || sx > 1140)) continue;
+    let spr, s = 3, ax, ay, y = GROUND_Y + 8;
     if (e.type === 'rkunti') { const m = e.mode || 'idle', set = (e.hit > 0 ? EN_HIT : EN).rkunti[m]; spr = set[Math.max(0, Math.min(set.length - 1, e.af || 0))]; s = 4.2; ax = 45; ay = EGY; y = GROUND_Y + 8 - (e.hy || 0); if (e.st === 'intro') ctx.globalAlpha = Math.min(1, e.stT / 1.2); }
     else if (NEWT[e.type]) { const m = newMode(e), set = (e.hit > 0 ? EN_HIT : EN)[e.type][m]; spr = set[Math.max(0, Math.min(set.length - 1, e.af || 0))]; const d = NEWT[e.type]; s = d.s; ax = d.ax; ay = d.ay; y = GROUND_Y + 8 - hy; }
     else if (e.boss) { const m = e.st === 'slam' ? 'slam' : e.st === 'spit' ? 'spit' : e.st === 'walk' ? 'walk' : 'idle'; const set = (e.hit > 0 ? EN_HIT : EN).boss[m];
@@ -327,8 +348,8 @@ function drawWorld() {
   ctx.save(); ctx.globalAlpha = p.dash > 0 ? 0.8 : blink ? 0.35 : 1; if (p.grab) ctx.translate((Math.random() - .5) * 4, 0);
   ctx.translate(fx0, fy0); if (p.face < 0) ctx.scale(-1, 1); const rot = lrig.P.rot || 0; if (rot) { ctx.translate(0, -14); ctx.rotate(rot * D2R); }
   ctx.drawImage(img, -LOX * LS, -LGY * LS, LW * LS, LH * LS); ctx.restore();
-  if (p.swordHold >= CFG.swordChargeTime) { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(p.x - cx, py() - 90, 10, p.x - cx, py() - 90, 100 + Math.sin(G.t * 25) * 10); g.addColorStop(0, 'rgba(90,170,255,.5)'); g.addColorStop(1, 'rgba(40,80,255,0)'); ctx.fillStyle = g; ctx.fillRect(p.x - cx - 130, py() - 220, 260, 260); ctx.globalCompositeOperation = 'source-over'; }
-  if (p.atk && p.atk.charged) { const k = Math.sin(Math.min(1, p.atk.t / p.atk.def.dur) * Math.PI); ctx.globalCompositeOperation = 'source-over'; const g = ctx.createRadialGradient(p.x - cx, py() - 90, 10, p.x - cx, py() - 90, 150); g.addColorStop(0, 'rgba(140,60,255,' + 0.28 * k + ')'); g.addColorStop(1, 'rgba(100,30,220,0)'); ctx.fillStyle = g; ctx.fillRect(p.x - cx - 160, py() - 250, 320, 320); }
+  if (p.swordHold >= CFG.swordChargeTime) { const r = 100 + Math.sin(G.t * 25) * 10; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.65; ctx.drawImage(GLOW_BLUE, p.x - cx - r, py() - 90 - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+  if (p.atk && p.atk.charged) { const k = Math.sin(Math.min(1, p.atk.t / p.atk.def.dur) * Math.PI); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.35 * k; ctx.drawImage(GLOW_PURPLE, p.x - cx - 150, py() - 240, 300, 300); ctx.globalAlpha = 1; }
   drawTrail(); drawWeaponVfx();
   for (const s of G.slashes) drawSlashFx(s);
   // crescent slash waves (fade out over the last 0.6s of their 2.5s life)
@@ -340,7 +361,7 @@ function drawWorld() {
     ctx.restore(); }
   ctx.globalCompositeOperation = 'source-over';
   for (const sp of G.spears) { ctx.save(); ctx.translate(sp.x - cx, sp.y); ctx.scale(sp.d, 1); drawGaleFlame(sp.t);
-    const gl = ctx.createRadialGradient(40, 0, 2, 40, 0, 60); gl.addColorStop(0, 'rgba(170,220,255,.75)'); gl.addColorStop(1, 'rgba(70,90,255,0)'); ctx.fillStyle = gl; ctx.fillRect(-20, -60, 130, 120);
+    ctx.drawImage(GLOW_BLUE, -20, -60, 120, 120);
     ctx.fillStyle = '#5a3320'; ctx.fillRect(-70, -2.5, 100, 5); ctx.fillStyle = '#8a5a38'; ctx.fillRect(-70, -2.5, 100, 1.5);
     ctx.fillStyle = '#d4a017'; ctx.fillRect(24, -5, 5, 10); ctx.fillStyle = '#e4eaf4'; ctx.beginPath(); ctx.moveTo(28, -10); ctx.lineTo(74, 0); ctx.lineTo(28, 10); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillRect(30, -1, 38, 2); ctx.restore(); }
@@ -351,35 +372,37 @@ function drawWorld() {
       ctx.save(); ctx.translate(x, b.y); ctx.scale(d, 1);
       const fl = 1 + Math.sin(b.t * 38) * 0.1 + Math.sin(b.t * 23 + 1) * 0.07;
       ctx.globalCompositeOperation = 'lighter';
-      const hg = ctx.createRadialGradient(14, 0, 2, 14, 0, 58 * fl); hg.addColorStop(0, 'rgba(255,140,60,.75)'); hg.addColorStop(0.5, 'rgba(255,40,30,.3)'); hg.addColorStop(1, 'rgba(160,0,20,0)'); ctx.fillStyle = hg; ctx.fillRect(-50, -60, 130, 120);
-      for (const [len, wd, col] of [[92, 21, 'rgba(210,20,30,.8)'], [72, 15, 'rgba(255,80,30,.88)'], [52, 10, 'rgba(255,170,50,.95)'], [34, 5.5, 'rgba(255,245,200,1)']]) { // nested flame layers, hottest inside
+      ctx.drawImage(GLOW_FIRE, 14 - 58 * fl, -58 * fl, 116 * fl, 116 * fl);
+      const flameLayers = IS_MOBILE_RENDER
+        ? [[88, 20, 'rgba(235,50,30,.85)'], [48, 9, 'rgba(255,220,120,.98)']]
+        : [[92, 21, 'rgba(210,20,30,.8)'], [72, 15, 'rgba(255,80,30,.88)'], [52, 10, 'rgba(255,170,50,.95)'], [34, 5.5, 'rgba(255,245,200,1)']];
+      for (const [len, wd, col] of flameLayers) { // nested flame layers, hottest inside
         ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(34, 0);
         for (let i = 0; i <= 8; i++) { const k = i / 8, X = 34 - k * len * fl, Y = -wd * Math.sin(Math.PI * Math.pow(k, 0.65)) * (1 + 0.16 * Math.sin(b.t * 34 + i * 1.9 + len)); ctx.lineTo(X, Y); }
         for (let i = 8; i >= 0; i--) { const k = i / 8, X = 34 - k * len * fl, Y = wd * Math.sin(Math.PI * Math.pow(k, 0.65)) * (1 + 0.16 * Math.sin(b.t * 31 + i * 2.3 + len)); ctx.lineTo(X, Y); }
         ctx.closePath(); ctx.fill(); }
-      for (let i = 0; i < 3; i++) { const k = (b.t * 2.6 + i / 3) % 1, ty = Math.sin(b.t * 14 + i * 2.1) * 14; ctx.fillStyle = 'rgba(255,' + (80 + i * 40) + ',40,' + (1 - k) * 0.7 + ')'; ctx.beginPath(); ctx.moveTo(-30 - k * 50, ty - 3); ctx.lineTo(-90 - k * 50, ty * 1.6 - 14 * k); ctx.lineTo(-30 - k * 50, ty + 3); ctx.closePath(); ctx.fill(); } // tongues of flame trailing behind
+      for (let i = 0; i < (IS_MOBILE_RENDER ? 2 : 3); i++) { const k = (b.t * 2.6 + i / 3) % 1, ty = Math.sin(b.t * 14 + i * 2.1) * 14; ctx.fillStyle = 'rgba(255,' + (80 + i * 40) + ',40,' + (1 - k) * 0.7 + ')'; ctx.beginPath(); ctx.moveTo(-30 - k * 50, ty - 3); ctx.lineTo(-90 - k * 50, ty * 1.6 - 14 * k); ctx.lineTo(-30 - k * 50, ty + 3); ctx.closePath(); ctx.fill(); } // tongues of flame trailing behind
       ctx.restore(); continue; }
     if (b.stage === 2) { // twisting fireball
       ctx.save(); ctx.translate(x, b.y); ctx.scale(d * 1.7, 1.7);
+      const pts = IS_MOBILE_RENDER ? 5 : 9;
       for (let s = 0; s < 3; s++) { const ph = b.t * 14 + s * 2.094; // 3 spiralling energy strands wrapped around the body (render-only twist)
-        for (let i = 0; i < 9; i++) { const k = i / 9, px = 30 - k * 95, a = ph - k * 7, py2 = Math.sin(a) * (14 + k * 6), dep = Math.cos(a);
+        for (let i = 0; i < pts; i++) { const k = i / pts, px = 30 - k * 95, a = ph - k * 7, py2 = Math.sin(a) * (14 + k * 6), dep = Math.cos(a);
           ctx.fillStyle = (s === 1 ? 'rgba(170,90,255,' : 'rgba(120,200,255,') + (1 - k) * (0.55 + dep * 0.3) + ')'; ctx.beginPath(); ctx.arc(px, py2, (1 - k) * (3.5 + dep * 1.5) + 1, 0, 7); ctx.fill(); } }
-      const fg = ctx.createRadialGradient(0, 0, 2, 0, 0, 60); fg.addColorStop(0, 'rgba(255,255,255,1)'); fg.addColorStop(0.25, 'rgba(90,200,255,.95)'); fg.addColorStop(0.65, 'rgba(30,90,255,.55)'); fg.addColorStop(1, 'rgba(20,40,200,0)');
-      ctx.fillStyle = fg; ctx.fillRect(-60, -60, 120, 120);
+      ctx.drawImage(GLOW_CYAN, -60, -60, 120, 120);
       // sharp oval body: pointed at both ends
       ctx.fillStyle = 'rgba(40,130,255,.9)'; ctx.beginPath(); ctx.moveTo(-48, 0); ctx.quadraticCurveTo(-8, -22, 52, 0); ctx.quadraticCurveTo(-8, 22, -48, 0); ctx.fill();
       ctx.fillStyle = 'rgba(200,240,255,1)'; ctx.beginPath(); ctx.moveTo(-26, 0); ctx.quadraticCurveTo(0, -10, 38, 0); ctx.quadraticCurveTo(0, 10, -26, 0); ctx.fill();
       ctx.restore(); continue; }
-    const g = ctx.createRadialGradient(x, b.y, 2, x, b.y, r * 2.2); g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(0.3, b.stage === 2 ? 'rgba(255,200,60,.9)' : 'rgba(255,50,90,.9)'); g.addColorStop(1, 'rgba(255,0,60,0)');
-    ctx.fillStyle = g; ctx.fillRect(x - r * 2.2, b.y - r * 2.2, r * 4.4, r * 4.4); ctx.fillStyle = 'rgba(255,40,80,.5)'; ctx.fillRect(d > 0 ? x - r * 5 : x, b.y - r * 0.5, r * 5, r); }
+    ctx.drawImage(GLOW_FIRE, x - r * 2.2, b.y - r * 2.2, r * 4.4, r * 4.4); ctx.fillStyle = 'rgba(255,40,80,.5)'; ctx.fillRect(d > 0 ? x - r * 5 : x, b.y - r * 0.5, r * 5, r); }
   for (const b of G.eproj) { const x = b.x - cx;
-    if (b.ground) { const g = ctx.createLinearGradient(0, GROUND_Y - 60, 0, GROUND_Y); g.addColorStop(0, 'rgba(255,40,70,0)'); g.addColorStop(1, 'rgba(255,40,70,.9)'); ctx.fillStyle = g; ctx.fillRect(x - 30, GROUND_Y - 60, 60, 60); }
-    else if (b.magic) { const g = ctx.createRadialGradient(x, b.y, 1, x, b.y, 34); g.addColorStop(0, '#f0ffd0'); g.addColorStop(.4, 'rgba(110,255,90,.9)'); g.addColorStop(1, 'rgba(20,120,40,0)'); ctx.fillStyle = g; ctx.fillRect(x - 34, b.y - 34, 68, 68); }
-    else if (b.blood) { const g = ctx.createRadialGradient(x, b.y, 1, x, b.y, 22); g.addColorStop(0, '#ff5060'); g.addColorStop(.45, 'rgba(160,0,24,.95)'); g.addColorStop(1, 'rgba(80,0,10,0)'); ctx.fillStyle = g; ctx.fillRect(x - 22, b.y - 22, 44, 44); }
-    else { const g = ctx.createRadialGradient(x, b.y, 2, x, b.y, 40); g.addColorStop(0, '#fff'); g.addColorStop(.4, 'rgba(255,40,60,.9)'); g.addColorStop(1, 'rgba(120,0,30,0)'); ctx.fillStyle = g; ctx.fillRect(x - 40, b.y - 40, 80, 80); } }
+    if (b.ground) { ctx.fillStyle = 'rgba(255,40,70,.55)'; ctx.fillRect(x - 30, GROUND_Y - 60, 60, 60); }
+    else if (b.magic) ctx.drawImage(GLOW_E_MAGIC, x - 34, b.y - 34, 68, 68);
+    else if (b.blood) ctx.drawImage(GLOW_E_BLOOD, x - 22, b.y - 22, 44, 44);
+    else ctx.drawImage(GLOW_E_RED, x - 40, b.y - 40, 80, 80); }
   ctx.globalCompositeOperation = 'source-over';
-  for (const f of G.fx) { if (f.img) continue; const k = f.t / f.life, s = Math.max(1, Math.round(f.s * (1 - k * 0.6))), q = 0.5; // crisp half-pixel-grid squares that shrink as they fade
-    ctx.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; ctx.fillStyle = f.col; ctx.fillRect(Math.round((f.x - cx) / q) * q, Math.round(f.y / q) * q, s, s); } ctx.globalAlpha = 1;
+  for (const f of G.fx) { if (f.img) continue; const fx = f.x - cx; if (fx < -20 || fx > 980) continue; const k = f.t / f.life, s = Math.max(1, Math.round(f.s * (1 - k * 0.6))), q = 0.5; // crisp half-pixel-grid squares that shrink as they fade
+    ctx.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; ctx.fillStyle = f.col; ctx.fillRect(Math.round(fx / q) * q, Math.round(f.y / q) * q, s, s); } ctx.globalAlpha = 1;
   for (const r of G.rings) { const k = r.t / r.life; ctx.globalAlpha = 1 - k; ctx.strokeStyle = r.col; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(r.x - cx, r.y, r.r + k * 70, (r.r + k * 70) * 0.8, 0, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1;
   for (const t of G.texts) txt(t.s, t.x - cx, t.y - t.t * 55, t.col, t.big ? 32 : 22, 'center');
   drawForeground(ctx, cx);
@@ -393,7 +416,7 @@ function drawWorld() {
 }
 function drawCongrats() { // shown after the Red Kuntilanak falls at the end of the stage 3 boss rush
   const k = Math.min(1, G.over / 1.2), pulse = 0.5 + 0.5 * Math.sin(G.over * 4); ctx.fillStyle = 'rgba(0,0,0,' + 0.7 * k + ')'; ctx.fillRect(0, 0, 960, 540);
-  ctx.save(); ctx.globalAlpha = k; ctx.shadowColor = '#ffd04a'; ctx.shadowBlur = 24 + 16 * pulse; txt('Congratulation!', 480, 235, '#ffd04a', 84, 'center'); ctx.restore();
+  ctx.save(); ctx.globalAlpha = k; if (!IS_MOBILE_RENDER) { ctx.shadowColor = '#ffd04a'; ctx.shadowBlur = 24 + 16 * pulse; } txt('Congratulation!', 480, 235, '#ffd04a', 84, 'center'); ctx.restore();
   ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (G.over - 0.6) / 0.8)); txt('You are the "Best Player" of this Game!', 480, 300, '#ffffff', 30, 'center'); ctx.restore();
   if (G.over > 1.5) txt('Press Enter / Space or click to continue', 480, 360, 'rgba(207,214,232,' + (0.5 + 0.4 * pulse) + ')', 18, 'center');
   document.getElementById('btn').style.display = 'none'; }
@@ -561,16 +584,18 @@ function drawRKuntiAura(e, sx, y, front) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if (!front) {
     const gy = GROUND_Y + 8, near = 1 - Math.min(1, (e.hy || 0) / 260);   // ground pool shrinks as she floats away
-    ctx.save(); ctx.translate(sx, gy); ctx.scale(1, 0.18); const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, 190); pg.addColorStop(0, 'rgba(210,10,30,' + (0.4 + 0.1 * Math.sin(t * 3)) * fade * (0.45 + near * 0.55) + ')'); pg.addColorStop(1, 'rgba(120,0,16,0)'); ctx.fillStyle = pg; ctx.fillRect(-190, -190, 380, 380); ctx.restore();
-    const R = (200 + cast * 50 + rage * 40) * (1 + 0.07 * Math.sin(t * 2.4) + 0.03 * Math.sin(t * 5.3)), ag = ctx.createRadialGradient(sx, cy, 20, sx, cy, R);
-    ag.addColorStop(0, 'rgba(255,40,56,' + (0.3 + cast * 0.12 + rage * 0.1) * fade + ')'); ag.addColorStop(0.45, 'rgba(180,10,34,' + (0.2 + rage * 0.06) * fade + ')'); ag.addColorStop(1, 'rgba(110,0,20,0)'); ctx.fillStyle = ag; ctx.fillRect(sx - R, cy - R, R * 2, R * 2);
-    for (let i = 0; i < 26; i++) { const life = frac(t * (0.3 + (i % 4) * 0.05) + i * 0.173), px = sx + (frac(i * 0.618) - 0.5) * 190 + Math.sin(t * 2 + i) * 14 * life, py = y - 6 - life * 340, a = Math.sin(Math.PI * life) * fade, sz = 5 * (1 - life) + 1.5;
-      ctx.fillStyle = 'rgba(255,' + (50 + (i % 3) * 36) + ',56,' + 0.85 * a + ')'; ctx.fillRect(Math.round(px), Math.round(py), sz, sz); if (i % 3 === 0) glow(px, py, sz * 5, '255,40,60', 0.16 * a); }   // blood-red embers rising off her
+    ctx.save(); ctx.translate(sx, gy); ctx.scale(1, 0.18); ctx.globalAlpha = (0.45 + 0.1 * Math.sin(t * 3)) * fade * (0.45 + near * 0.55); ctx.drawImage(GLOW_RKUNTI, -190, -190, 380, 380); ctx.restore();
+    const R = (200 + cast * 50 + rage * 40) * (1 + 0.07 * Math.sin(t * 2.4) + 0.03 * Math.sin(t * 5.3));
+    ctx.globalAlpha = (0.38 + cast * 0.14 + rage * 0.12) * fade; ctx.drawImage(GLOW_RKUNTI, sx - R, cy - R, R * 2, R * 2); ctx.globalAlpha = 1;
+    const embN = IS_MOBILE_RENDER ? 12 : 26;
+    for (let i = 0; i < embN; i++) { const life = frac(t * (0.3 + (i % 4) * 0.05) + i * 0.173), px = sx + (frac(i * 0.618) - 0.5) * 190 + Math.sin(t * 2 + i) * 14 * life, py = y - 6 - life * 340, a = Math.sin(Math.PI * life) * fade, sz = 5 * (1 - life) + 1.5;
+      ctx.fillStyle = 'rgba(255,' + (50 + (i % 3) * 36) + ',56,' + 0.85 * a + ')'; ctx.fillRect(Math.round(px), Math.round(py), sz, sz); if (!IS_MOBILE_RENDER && i % 3 === 0) glow(px, py, sz * 5, '255,40,60', 0.16 * a); }   // blood-red embers rising off her
   } else {
-    for (let i = 0; i < 12; i++) { const a = t * 1.15 + i * 6.283 / 12, c = Math.cos(a), s = Math.sin(a); if (s < 0) continue;   // only the half passing in front of her
+    const orbN = IS_MOBILE_RENDER ? 6 : 12, drpN = IS_MOBILE_RENDER ? 5 : 10;
+    for (let i = 0; i < orbN; i++) { const a = t * 1.15 + i * 6.283 / orbN, c = Math.cos(a), s = Math.sin(a); if (s < 0) continue;   // only the half passing in front of her
       const px = sx + c * (120 + rage * 14), py = cy + 20 + s * 42 - Math.sin(t * 2 + i) * 16;
-      ctx.fillStyle = 'rgba(255,60,70,' + 0.9 * fade + ')'; ctx.fillRect(Math.round(px) - 2, Math.round(py) - 3, 4, 6); glow(px, py, 16, '255,30,50', 0.3 * fade); }
-    for (let i = 0; i < 10; i++) { const life = frac(t * 0.9 + i * 0.137), px = sx + (frac(i * 0.381 + 0.1) - 0.5) * 120, py = cy + 90 + life * 160; ctx.fillStyle = 'rgba(190,10,32,' + (1 - life) * 0.9 * fade + ')'; ctx.fillRect(Math.round(px), Math.round(py), 3, 5 + life * 6); }   // drops falling away from her
+      ctx.fillStyle = 'rgba(255,60,70,' + 0.9 * fade + ')'; ctx.fillRect(Math.round(px) - 2, Math.round(py) - 3, 4, 6); if (!IS_MOBILE_RENDER) glow(px, py, 16, '255,30,50', 0.3 * fade); }
+    for (let i = 0; i < drpN; i++) { const life = frac(t * 0.9 + i * 0.137), px = sx + (frac(i * 0.381 + 0.1) - 0.5) * 120, py = cy + 90 + life * 160; ctx.fillStyle = 'rgba(190,10,32,' + (1 - life) * 0.9 * fade + ')'; ctx.fillRect(Math.round(px), Math.round(py), 3, 5 + life * 6); }   // drops falling away from her
   }
   ctx.restore();
 }
