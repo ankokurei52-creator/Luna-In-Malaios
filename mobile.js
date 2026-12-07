@@ -22,6 +22,36 @@
   const knob = document.getElementById('dpadKnob');
   const dirs = Array.from(dpad.querySelectorAll('.dpad-dir'));
   const starBtn = document.getElementById('btnPauseStar');
+  const installBtn = document.getElementById('btnInstall');
+
+  // ---- PWA / Offline Mobile Download (Service Worker + Install Prompt) ----
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  let deferredPrompt = null;
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent || ''));
+
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+  addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    if (installBtn) installBtn.style.display = 'none';
+  });
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice.catch(() => {});
+        deferredPrompt = null;
+      } else if (isIOS()) {
+        alert('To install: tap the Share button in Safari, then choose "Add to Home Screen".');
+      }
+      installBtn.blur();
+    });
+  }
 
   const activeMobileKeys = new Set();
   function setVirtualKey(k, down) {
@@ -170,6 +200,15 @@
       wrap.style.display = show ? 'block' : 'none';
     }
     if (!show) releaseAllMobileInputs();
+
+    if (installBtn) {
+      const onTitle = typeof state !== 'undefined' && state === 'title';
+      const canInstall = !isStandalone() && (!!deferredPrompt || (IS_MOBILE && isIOS()));
+      const showInst = onTitle && canInstall;
+      if (installBtn.style.display !== (showInst ? 'block' : 'none')) {
+        installBtn.style.display = showInst ? 'block' : 'none';
+      }
+    }
   };
 
   // ---- Double-tap on screen to interact with menu ----

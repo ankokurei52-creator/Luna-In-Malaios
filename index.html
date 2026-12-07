@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#8a0e24">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
 <title>Luna In Malaios</title>
 <style>
   html,body{margin:0;height:100%;background:#050508;overflow:hidden}
@@ -41,6 +47,11 @@
   #btn2{position:absolute;right:50px;bottom:180px;width:190px;padding:14px 0;font:bold 22px "Courier New",monospace;display:none;
     color:#fff;background:linear-gradient(#8a6a10,#4a3406);border:3px solid #ffe58a;border-radius:6px;cursor:pointer;
     letter-spacing:3px;box-shadow:0 0 18px #d4a017,inset 0 0 10px #000a;text-shadow:2px 2px 0 #300}
+  #btnInstall{position:absolute;left:14px;top:14px;padding:8px 14px;display:none;z-index:6;
+    font:bold 13px "Courier New",monospace;letter-spacing:1.5px;color:#ffe58a;
+    background:linear-gradient(#263a2a,#101c14);border:2px solid #7dffa0;border-radius:5px;cursor:pointer;
+    box-shadow:0 0 12px rgba(42,176,112,.45)}
+  #btnInstall:hover{filter:brightness(1.25)}
   html,body,#wrap,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #mobileControls{position:absolute;inset:0;pointer-events:none;display:none;z-index:8;touch-action:none}
   #btnPauseStar{position:absolute;right:56px;top:10px;width:38px;height:38px;font:bold 22px "Courier New",monospace;
@@ -80,6 +91,7 @@
   <button id="btn4">GALLERY</button>
   <button id="btn5">ENDLESS</button>
   <button id="btnD" title="Reset progress">D</button>
+  <button id="btnInstall" title="Download &amp; install app for offline mobile play">&#x2B07; INSTALL APP</button>
   <div id="term"><div id="termLog"></div><div id="termRow">&gt;&nbsp;<input id="termIn" type="password" autocomplete="off" spellcheck="false" maxlength="40"></div></div>
   <button id="fs" title="Fullscreen (F)">&#x26F6;</button>
   <div id="mobileControls">
