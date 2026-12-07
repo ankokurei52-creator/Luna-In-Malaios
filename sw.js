@@ -1,4 +1,4 @@
-const CACHE_NAME = 'luna-malaios-v2';
+const CACHE_NAME = 'luna-malaios-v3';
 const CORE_ASSETS = [
   './',
   './index.html',

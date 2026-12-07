@@ -54,32 +54,32 @@
   #btnInstall:hover{filter:brightness(1.25)}
   html,body,#wrap,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #mobileControls{position:absolute;inset:0;pointer-events:none;display:none;z-index:8;touch-action:none}
-  #btnPauseStar{position:absolute;right:56px;top:10px;width:38px;height:38px;font:bold 22px "Courier New",monospace;
-    color:#ffe58a;background:rgba(20,10,16,.75);border:2px solid #d4a017;border-radius:5px;cursor:pointer;
+  #btnPauseStar{position:absolute;right:56px;top:10px;width:50px;height:50px;font:bold 28px "Courier New",monospace;
+    color:#ffe58a;background:rgba(20,10,16,.75);border:2px solid #d4a017;border-radius:6px;cursor:pointer;
     padding:0;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;
     text-shadow:0 0 8px #d4a017;box-shadow:0 0 10px rgba(0,0,0,.6)}
   #btnPauseStar:active{transform:scale(.92);filter:brightness(1.3)}
-  #dpad{position:absolute;left:22px;bottom:22px;width:156px;height:156px;border-radius:50%;
+  #dpad{position:absolute;left:20px;bottom:20px;width:203px;height:203px;border-radius:50%;
     background:radial-gradient(circle,rgba(35,12,20,.62) 0%,rgba(12,4,8,.72) 72%,rgba(80,20,35,.45) 100%);
     border:2px solid rgba(212,160,23,.65);box-shadow:0 0 18px rgba(0,0,0,.65),inset 0 0 14px rgba(0,0,0,.5);
     pointer-events:auto;touch-action:none}
-  .dpad-dir{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;display:flex;align-items:center;justify-content:center;
-    color:rgba(255,229,138,.45);font:bold 14px "Courier New",monospace;pointer-events:none;transform:rotate(var(--r,0deg));transition:color .06s,transform .06s}
+  .dpad-dir{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;display:flex;align-items:center;justify-content:center;
+    color:rgba(255,229,138,.45);font:bold 18px "Courier New",monospace;pointer-events:none;transform:rotate(var(--r,0deg));transition:color .06s,transform .06s}
   .dpad-dir.on{color:#ffe58a;text-shadow:0 0 8px #ffd04a;transform:rotate(var(--r,0deg)) scale(1.25)}
-  #dpadKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;
+  #dpadKnob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;
     background:radial-gradient(circle at 35% 35%,#a81834,#4a0814);border:2px solid #ffd04a;
     box-shadow:0 0 12px rgba(255,208,74,.45);pointer-events:none}
-  .mbtn{position:absolute;width:62px;height:62px;border-radius:50%;pointer-events:auto;touch-action:none;
+  .mbtn{position:absolute;width:81px;height:81px;border-radius:50%;pointer-events:auto;touch-action:none;
     display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;
     background:rgba(22,8,14,.74);border:2.5px solid rgba(212,160,23,.75);color:#ffe58a;
     box-shadow:0 0 14px rgba(0,0,0,.65),inset 0 0 10px rgba(0,0,0,.5);cursor:pointer}
-  .mbtn svg{width:28px;height:28px;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
-  .mbtn span{font:bold 9px "Courier New",monospace;letter-spacing:.5px;margin-top:1px;color:rgba(255,255,255,.8);pointer-events:none}
+  .mbtn svg{width:36px;height:36px;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
+  .mbtn span{font:bold 12px "Courier New",monospace;letter-spacing:.5px;margin-top:2px;color:rgba(255,255,255,.8);pointer-events:none}
   .mbtn.on{background:rgba(138,15,36,.88);border-color:#ffd04a;transform:scale(.93);box-shadow:0 0 16px rgba(255,208,74,.65)}
-  #mbSword{right:112px;bottom:30px;border-color:#ff6a7a}
-  #mbJump{right:30px;bottom:30px;border-color:#8af0d8}
-  #mbFire{right:112px;bottom:108px;border-color:#ff944d}
-  #mbDash{right:30px;bottom:108px;border-color:#9fe6ff}
+  #mbSword{right:121px;bottom:24px;border-color:#ff6a7a}
+  #mbJump{right:24px;bottom:24px;border-color:#8af0d8}
+  #mbFire{right:121px;bottom:121px;border-color:#ff944d}
+  #mbDash{right:24px;bottom:121px;border-color:#9fe6ff}
 </style>
 </head>
 <body>

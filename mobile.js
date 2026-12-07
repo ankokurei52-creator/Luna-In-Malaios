@@ -83,13 +83,13 @@
     const r = dpad.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    const half = r.width / 2 || 78;
+    const half = r.width / 2 || 101.5;
     const nx = (clientX - cx) / half;
     const ny = (clientY - cy) / half;
     const dist = Math.hypot(nx, ny);
     const maxN = 0.58;
     const scale = dist > maxN ? maxN / dist : 1;
-    knob.style.transform = 'translate(' + (nx * scale * 78).toFixed(1) + 'px,' + (ny * scale * 78).toFixed(1) + 'px)';
+    knob.style.transform = 'translate(' + (nx * scale * 101.5).toFixed(1) + 'px,' + (ny * scale * 101.5).toFixed(1) + 'px)';
 
     if (dist < 0.22) {
       applyDir(null);
