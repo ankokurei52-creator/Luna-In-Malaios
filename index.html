@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Luna In Malaios</title>
 <style>
   html,body{margin:0;height:100%;background:#050508;overflow:hidden}
@@ -40,6 +41,34 @@
   #btn2{position:absolute;right:50px;bottom:180px;width:190px;padding:14px 0;font:bold 22px "Courier New",monospace;display:none;
     color:#fff;background:linear-gradient(#8a6a10,#4a3406);border:3px solid #ffe58a;border-radius:6px;cursor:pointer;
     letter-spacing:3px;box-shadow:0 0 18px #d4a017,inset 0 0 10px #000a;text-shadow:2px 2px 0 #300}
+  html,body,#wrap,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #mobileControls{position:absolute;inset:0;pointer-events:none;display:none;z-index:8;touch-action:none}
+  #btnPauseStar{position:absolute;right:56px;top:10px;width:38px;height:38px;font:bold 22px "Courier New",monospace;
+    color:#ffe58a;background:rgba(20,10,16,.75);border:2px solid #d4a017;border-radius:5px;cursor:pointer;
+    padding:0;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;
+    text-shadow:0 0 8px #d4a017;box-shadow:0 0 10px rgba(0,0,0,.6)}
+  #btnPauseStar:active{transform:scale(.92);filter:brightness(1.3)}
+  #dpad{position:absolute;left:22px;bottom:22px;width:156px;height:156px;border-radius:50%;
+    background:radial-gradient(circle,rgba(35,12,20,.62) 0%,rgba(12,4,8,.72) 72%,rgba(80,20,35,.45) 100%);
+    border:2px solid rgba(212,160,23,.65);box-shadow:0 0 18px rgba(0,0,0,.65),inset 0 0 14px rgba(0,0,0,.5);
+    pointer-events:auto;touch-action:none}
+  .dpad-dir{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;display:flex;align-items:center;justify-content:center;
+    color:rgba(255,229,138,.45);font:bold 14px "Courier New",monospace;pointer-events:none;transform:rotate(var(--r,0deg));transition:color .06s,transform .06s}
+  .dpad-dir.on{color:#ffe58a;text-shadow:0 0 8px #ffd04a;transform:rotate(var(--r,0deg)) scale(1.25)}
+  #dpadKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#a81834,#4a0814);border:2px solid #ffd04a;
+    box-shadow:0 0 12px rgba(255,208,74,.45);pointer-events:none}
+  .mbtn{position:absolute;width:62px;height:62px;border-radius:50%;pointer-events:auto;touch-action:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;
+    background:rgba(22,8,14,.74);border:2.5px solid rgba(212,160,23,.75);color:#ffe58a;
+    box-shadow:0 0 14px rgba(0,0,0,.65),inset 0 0 10px rgba(0,0,0,.5);cursor:pointer}
+  .mbtn svg{width:28px;height:28px;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
+  .mbtn span{font:bold 9px "Courier New",monospace;letter-spacing:.5px;margin-top:1px;color:rgba(255,255,255,.8);pointer-events:none}
+  .mbtn.on{background:rgba(138,15,36,.88);border-color:#ffd04a;transform:scale(.93);box-shadow:0 0 16px rgba(255,208,74,.65)}
+  #mbSword{right:112px;bottom:30px;border-color:#ff6a7a}
+  #mbJump{right:30px;bottom:30px;border-color:#8af0d8}
+  #mbFire{right:112px;bottom:108px;border-color:#ff944d}
+  #mbDash{right:30px;bottom:108px;border-color:#9fe6ff}
 </style>
 </head>
 <body>
@@ -53,6 +82,44 @@
   <button id="btnD" title="Reset progress">D</button>
   <div id="term"><div id="termLog"></div><div id="termRow">&gt;&nbsp;<input id="termIn" type="password" autocomplete="off" spellcheck="false" maxlength="40"></div></div>
   <button id="fs" title="Fullscreen (F)">&#x26F6;</button>
+  <div id="mobileControls">
+    <button id="btnPauseStar" title="Pause (Enter)" aria-label="Pause">&#9733;</button>
+    <div id="dpad" aria-label="8-way D-Pad">
+      <div class="dpad-dir" data-dir="w" style="left:50%;top:15%;--r:0deg">&#9650;</div>
+      <div class="dpad-dir" data-dir="wd" style="left:75%;top:25%;--r:45deg">&#9650;</div>
+      <div class="dpad-dir" data-dir="d" style="left:85%;top:50%;--r:90deg">&#9650;</div>
+      <div class="dpad-dir" data-dir="sd" style="left:75%;top:75%;--r:135deg">&#9650;</div>
+      <div class="dpad-dir" data-dir="s" style="left:50%;top:85%;--r:180deg">&#9650;</div>
+      <div class="dpad-dir" data-dir="sa" style="left:25%;top:75%;--r:225deg">&#9650;</div>
+      <div class="dpad-dir" data-dir="a" style="left:15%;top:50%;--r:270deg">&#9650;</div>
+      <div class="dpad-dir" data-dir="wa" style="left:25%;top:25%;--r:315deg">&#9650;</div>
+      <div id="dpadKnob"></div>
+    </div>
+    <button id="mbSword" class="mbtn" aria-label="Sword (J)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffd0d8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/>
+      </svg>
+      <span>SWORD</span>
+    </button>
+    <button id="mbJump" class="mbtn" aria-label="Jump (Space)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#8af0d8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>
+      </svg>
+      <span>JUMP</span>
+    </button>
+    <button id="mbFire" class="mbtn" aria-label="Fireball (I)">
+      <svg viewBox="0 0 24 24" fill="#ff7a33" stroke="#ffe58a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2c1.5 3.5 5 5.5 5 9.5a5 5 0 0 1-10 0c0-2 1-4 2.5-5.5 0 2 1.5 3 2.5 3 0-2.5-1-4.5 0-7z"/>
+      </svg>
+      <span>FIRE</span>
+    </button>
+    <button id="mbDash" class="mbtn" aria-label="Dash (U)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#9fe6ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 7l5 5-5 5"/><path d="M13 7l5 5-5 5"/>
+      </svg>
+      <span>DASH</span>
+    </button>
+  </div>
   <div id="set"><h2>SETTINGS</h2>
     <label>Music <input type="range" id="vMusic" min="0" max="100"></label>
     <label>Sound FX <input type="range" id="vSfx" min="0" max="100"></label>
@@ -78,6 +145,7 @@
 <script src="pause.js"></script>
 <script src="reset.js"></script>
 <script src="audio.js"></script>
+<script src="mobile.js"></script>
 <script>
   function fit(){const s=Math.min(innerWidth/960,innerHeight/540);
     document.getElementById('wrap').style.transform='translate(-50%,-50%) scale('+s+')';}

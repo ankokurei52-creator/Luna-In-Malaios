@@ -525,6 +525,7 @@ function frameBody(now) {
   document.getElementById('btn2').style.display = state === 'title' && hasSave() ? 'block' : 'none';
   document.getElementById('btn4').style.display = state === 'title' ? 'block' : 'none';
   if (typeof termSync === 'function') termSync(state === 'title');   // reset terminal (D button): title screen only
+  if (typeof mobileSync === 'function') mobileSync();                // mobile D-pad & controls: stage/battle only
   { const b5 = document.getElementById('btn5'); b5.style.display = state === 'title' && endlessUnlocked() ? 'block' : 'none'; b5.style.bottom = hasSave() ? '320px' : '250px'; }   // Endless Battle: unlocked by the "Luna stays" ending
   document.getElementById('btn3').style.display = state === 'title' ? 'block' : 'none'; if (state !== 'title' && !(PAUSE.on && state === 'play')) document.getElementById('set').style.display = 'none'; // Settings stays open while paused
   if (state === 'title') document.getElementById('btn').style.bottom = hasSave() ? '250px' : '180px'; else document.getElementById('btn').style.bottom = '110px';
